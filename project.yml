@@ -1,0 +1,87 @@
+# XcodeGen-спецификация проекта Brink.
+#
+# ПЕРЕД СБОРКОЙ ЗАМЕНИ:
+#   1. bundleIdPrefix: com.example  ->  com.<твой-домен-или-префикс>
+#   2. PRODUCT_BUNDLE_IDENTIFIER в обоих таргетах (должны начинаться с префикса выше)
+#   3. "group.brink.shared" в entitlements И в Shared/AppGroup.swift -> свой App Group
+#   4. DEVELOPMENT_TEAM: "" -> код твоей команды (Xcode → Settings → Accounts)
+#
+# Сборка:  brew install xcodegen && xcodegen generate && open Brink.xcodeproj
+
+name: Brink
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  # ── Основное приложение ─────────────────────────────────────────────
+  Brink:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      # Расширение блокировки встраивается внутрь приложения
+      - target: BrinkActivity
+    info:
+      path: Brink/Info.plist
+      properties:
+        CFBundleDisplayName: Brink
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.brink
+            CFBundleURLSchemes:
+              - brink
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.brink
+        CODE_SIGN_ENTITLEMENTS: Brink/Brink.entitlements
+        DEVELOPMENT_TEAM: ""
+    entitlements:
+      path: Brink/Brink.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.brink.shared
+
+  # ── DeviceActivity-расширение (страховка блокировки) ────────────────
+  BrinkActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extension
+      - Shared
+    info:
+      path: BrinkActivity/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).BrinkActivityExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.brink.activity
+        CODE_SIGN_ENTITLEMENTS: BrinkActivity/BrinkActivity.entitlements
+        DEVELOPMENT_TEAM: ""
+    entitlements:
+      path: BrinkActivity/BrinkActivity.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.brink.shared
